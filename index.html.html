@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<title>Kids Fun World</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: #a8edea; }
+#game { width: 100vw; height: 100vh; background: linear-gradient(180deg, #a8edea 0%, #fed6e3 100%); position: relative; overflow: hidden; font-family: 'Comic Sans MS', 'Chalkboard SE', cursive; }
+.screen { display: none; width: 100%; height: 100%; position: absolute; top: 0; left: 0; flex-direction: column; align-items: center; justify-content: center; }
+.screen.active { display: flex; }
+.back-btn { position: absolute; top: 18px; left: 18px; background: rgba(255,255,255,0.92); border: none; border-radius: 50px; padding: 10px 22px; font-size: 22px; cursor: pointer; z-index: 100; font-family: inherit; box-shadow: 0 3px 10px rgba(0,0,0,0.15); }
+.back-btn:active { transform: scale(0.91); }
+
+/* MENU */
+#menu { background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%); }
+.title { font-size: 44px; font-weight: 900; color: #fff; text-shadow: 0 4px 10px rgba(0,0,0,0.25); margin-bottom: 8px; text-align: center; }
+.subtitle { font-size: 18px; color: rgba(255,255,255,0.92); margin-bottom: 40px; }
+.menu-btn { width: 280px; height: 88px; border: none; border-radius: 26px; font-size: 27px; font-weight: 700; cursor: pointer; margin: 10px; display: flex; align-items: center; justify-content: center; gap: 14px; box-shadow: 0 8px 22px rgba(0,0,0,0.2); font-family: inherit; }
+.menu-btn:active { transform: scale(0.93); }
+.btn-balloon { background: linear-gradient(135deg, #f6d365, #fda085); color: #7c2d12; }
+.btn-animal  { background: linear-gradient(135deg, #a8edea, #fed6e3); color: #1a4a3a; }
+.btn-color   { background: linear-gradient(135deg, #a18cd1, #fbc2eb); color: #3b1f6e; }
+.stars-bg { position: absolute; width: 100%; height: 100%; top: 0; left: 0; pointer-events: none; }
+.star { position: absolute; background: #fff; border-radius: 50%; animation: twinkle 2s infinite alternate; }
+@keyframes twinkle { from { opacity: 0.3; } to { opacity: 0.9; } }
+
+/* BALLOON */
+#balloon-game { background: linear-gradient(180deg, #87CEEB 0%, #c8f5a0 100%); }
+.hud { position: absolute; top: 16px; width: 100%; display: flex; justify-content: space-between; padding: 0 16px; align-items: center; z-index: 50; }
+.score-box { background: rgba(0,0,0,0.2); border-radius: 18px; padding: 7px 20px; font-size: 28px; font-weight: 900; color: #fff; }
+.lives-box { display: flex; gap: 6px; }
+.heart { font-size: 30px; transition: transform 0.3s; }
+.heart.lost { opacity: 0.22; transform: scale(0.68); }
+.balloon { position: absolute; width: 68px; height: 83px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 30px; box-shadow: inset -8px -8px 0 rgba(0,0,0,0.07); animation: float-up linear forwards; }
+.balloon::after { content: ''; position: absolute; bottom: -17px; left: 50%; transform: translateX(-50%); width: 2px; height: 17px; background: rgba(0,0,0,0.22); }
+@keyframes float-up { 0% { transform: translateX(0) translateY(0); } 50% { transform: translateX(var(--sway)) translateY(-45vh); } 100% { transform: translateX(0) translateY(-110vh); } }
+.pop-effect  { position: absolute; font-size: 48px; animation: pop-out 0.5s forwards; pointer-events: none; z-index: 200; }
+@keyframes pop-out  { 0% { transform: scale(0.4); opacity: 1; } 100% { transform: scale(2.3); opacity: 0; } }
+.miss-effect { position: absolute; font-size: 38px; animation: miss-anim 0.8s forwards; pointer-events: none; z-index: 200; }
+@keyframes miss-anim { 0% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; transform: translateY(-70px); } }
+.speed-badge { position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.18); border-radius: 16px; padding: 6px 20px; font-size: 16px; font-weight: 700; color: #fff; white-space: nowrap; }
+.game-over-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.62); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 300; }
+.game-over-card { background: #fff; border-radius: 30px; padding: 38px 48px; text-align: center; }
+.go-title { font-size: 40px; font-weight: 900; color: #e74c3c; margin-bottom: 12px; }
+.go-score  { font-size: 28px; color: #333; margin: 9px 0; }
+.go-best   { font-size: 23px; color: #f39c12; margin: 9px 0; font-weight: 700; }
+.play-again-btn { margin-top: 22px; background: linear-gradient(135deg, #f6d365, #fda085); border: none; border-radius: 22px; padding: 15px 38px; font-size: 23px; font-weight: 700; cursor: pointer; font-family: inherit; }
+.play-again-btn:active { transform: scale(0.94); }
+.home-btn-go { margin-top: 12px; background: rgba(0,0,0,0.09); border: none; border-radius: 22px; padding: 11px 30px; font-size: 19px; cursor: pointer; font-family: inherit; }
+
+/* ANIMAL */
+#animal-game { background: linear-gradient(180deg, #e0f7fa 0%, #b2dfdb 100%); }
+.animal-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; padding: 16px; max-width: 420px; width: 100%; }
+.animal-card { background: #fff; border-radius: 24px; padding: 15px 6px; display: flex; flex-direction: column; align-items: center; cursor: pointer; box-shadow: 0 6px 16px rgba(0,0,0,0.12); border: 4px solid transparent; transition: transform 0.1s; }
+.animal-card:active { transform: scale(0.87); }
+.animal-emoji { font-size: 50px; line-height: 1; }
+.animal-name  { font-size: 15px; font-weight: 700; margin-top: 6px; color: #444; }
+.sound-ripple { animation: ripple 0.4s ease-out; border-color: #63b3ed !important; }
+@keyframes ripple { 0% { box-shadow: 0 0 0 0 rgba(99,179,237,0.6); } 100% { box-shadow: 0 0 0 20px rgba(99,179,237,0); } }
+.speech-bubble { position: absolute; background: #fff; border-radius: 20px; padding: 11px 20px; font-size: 21px; font-weight: 700; box-shadow: 0 4px 16px rgba(0,0,0,0.14); animation: bubble-pop 1.5s forwards; pointer-events: none; color: #2d3748; z-index: 200; }
+@keyframes bubble-pop { 0% { transform: scale(0.4); opacity: 0; } 20% { transform: scale(1.1); opacity: 1; } 80% { opacity: 1; } 100% { transform: scale(0.9) translateY(-14px); opacity: 0; } }
+
+/* COLOR MATCH */
+#color-game { background: linear-gradient(180deg, #ffecd2 0%, #fcb69f 100%); }
+.level-badge { position: absolute; top: 16px; right: 16px; background: rgba(0,0,0,0.2); border-radius: 15px; padding: 7px 18px; font-size: 19px; font-weight: 900; color: #fff; }
+.game-title-cm { font-size: 23px; font-weight: 900; color: #fff; text-shadow: 0 2px 6px rgba(0,0,0,0.18); margin-bottom: 18px; margin-top: 62px; text-align: center; padding: 0 12px; }
+.color-targets { display: flex; gap: 16px; margin-bottom: 26px; flex-wrap: wrap; justify-content: center; padding: 0 12px; }
+.color-slot { width: 84px; height: 84px; border-radius: 20px; display: flex; align-items: center; justify-content: center; font-size: 34px; border: 5px dashed rgba(0,0,0,0.2); background: rgba(255,255,255,0.48); }
+.color-slot.filled { border-style: solid; border-color: rgba(0,0,0,0.1); }
+.draggable-shapes { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; max-width: 380px; padding: 0 12px; }
+.drag-shape { width: 78px; height: 78px; border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 34px; cursor: grab; box-shadow: 0 6px 18px rgba(0,0,0,0.18); touch-action: none; }
+.drag-shape:active { cursor: grabbing; }
+.drag-shape.dragging { opacity: 0.44; }
+.success-flash { animation: flash-green 0.5s; }
+@keyframes flash-green { 0%,100% { background: rgba(255,255,255,0.48); } 50% { background: rgba(72,199,142,0.52); } }
+.wobble { animation: wobble 0.36s; }
+@keyframes wobble { 0%,100% { transform: translateX(0); } 30% { transform: translateX(-10px); } 70% { transform: translateX(10px); } }
+.level-complete-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.57); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 300; }
+.level-card { background: #fff; border-radius: 30px; padding: 34px 44px; text-align: center; }
+.lc-title { font-size: 38px; font-weight: 900; color: #27ae60; margin-bottom: 9px; }
+.lc-sub   { font-size: 18px; color: #666; margin-bottom: 7px; }
+.lc-level { font-size: 23px; color: #8e44ad; font-weight: 700; margin-bottom: 22px; }
+.next-btn { background: linear-gradient(135deg, #a18cd1, #fbc2eb); border: none; border-radius: 22px; padding: 15px 38px; font-size: 23px; font-weight: 700; cursor: pointer; font-family: inherit; }
+.next-btn:active { transform: scale(0.94); }
+
+/* CONFETTI */
+#confetti-container { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; overflow: hidden; z-index: 400; }
+.confetti-piece { position: absolute; border-radius: 2px; animation: confetti-fall linear forwards; }
+@keyframes confetti-fall { 0% { transform: translateY(-20px) rotate(0deg); opacity: 1; } 100% { transform: translateY(110vh) rotate(720deg); opacity: 0; } }
+</style>
+</head>
+<body>
+<div id="game">
+  <div id="confetti-container"></div>
+
+  <!-- MAIN MENU -->
+  <div id="menu" class="screen active">
+    <div class="stars-bg" id="stars"></div>
+    <div class="title">🌟 Kids Fun World</div>
+    <div class="subtitle">Tap a game to play!</div>
+    <button class="menu-btn btn-balloon" onclick="startGame('balloon-game')">🎈 Balloon Pop</button>
+    <button class="menu-btn btn-animal"  onclick="startGame('animal-game')">🐶 Animal Sounds</button>
+    <button class="menu-btn btn-color"   onclick="startGame('color-game')">🎨 Color Match</button>
+  </div>
+
+  <!-- BALLOON POP -->
+  <div id="balloon-game" class="screen">
+    <button class="back-btn" onclick="goHome()">🏠</button>
+    <div class="hud">
+      <div class="score-box" id="score-display">⭐ 0</div>
+      <div class="lives-box">
+        <span class="heart" id="h1">❤️</span>
+        <span class="heart" id="h2">❤️</span>
+        <span class="heart" id="h3">❤️</span>
+      </div>
+    </div>
+    <div class="speed-badge" id="speed-badge">🐢 Normal speed</div>
+  </div>
+
+  <!-- ANIMAL SOUNDS -->
+  <div id="animal-game" class="screen">
+    <button class="back-btn" onclick="goHome()">🏠</button>
+    <div style="font-size:23px;font-weight:900;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,0.18);margin-bottom:18px;margin-top:62px;">Tap the animals! 🎵</div>
+    <div class="animal-grid" id="animal-grid"></div>
+  </div>
+
+  <!-- COLOR MATCH -->
+  <div id="color-game" class="screen">
+    <button class="back-btn" onclick="goHome()">🏠</button>
+    <div class="level-badge" id="level-badge">Level 1</div>
+    <div class="game-title-cm" id="color-title">Match the colors! 🎨</div>
+    <div class="color-targets" id="color-targets"></div>
+    <div class="draggable-shapes" id="draggable-shapes"></div>
+  </div>
+</div>
+
+<script>
+const AC = window.AudioContext || window.webkitAudioContext;
+let ac;
+function getAC() { if (!ac) ac = new AC(); return ac; }
+
+function playTone(f, type='sine', dur=0.3, vol=0.4) {
+  try {
+    const ctx=getAC(), o=ctx.createOscillator(), g=ctx.createGain();
+    o.connect(g); g.connect(ctx.destination);
+    o.type=type; o.frequency.setValueAtTime(f,ctx.currentTime);
+    g.gain.setValueAtTime(vol,ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+dur);
+    o.start(); o.stop(ctx.currentTime+dur);
+  } catch(e){}
+}
+function playChord(fs) { fs.forEach((f,i)=>setTimeout(()=>playTone(f,'sine',0.3),i*80)); }
+function playPop() {
+  try {
+    const ctx=getAC(), buf=ctx.createBuffer(1,ctx.sampleRate*0.15,ctx.sampleRate), d=buf.getChannelData(0);
+    for(let i=0;i<d.length;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,2);
+    const src=ctx.createBufferSource(), g=ctx.createGain();
+    src.buffer=buf; src.connect(g); g.connect(ctx.destination);
+    g.gain.setValueAtTime(0.5,ctx.currentTime); src.start(); src.stop(ctx.currentTime+0.15);
+  } catch(e){}
+}
+function playFail() { [300,250,200].forEach((f,i)=>setTimeout(()=>playTone(f,'sawtooth',0.2,0.3),i*100)); }
+function playSuccess() { playChord([523,659,784,1047]); }
+function playWrong() { playTone(200,'sawtooth',0.2,0.2); }
+function playLevelComplete() { playChord([523,659,784,1047,1319]); }
+
+function playAnimalSound(name) {
+  try {
+    const ctx=getAC(), now=ctx.currentTime;
+    if(name==='Dog') {
+      [[280,220,0],[260,200,0.36]].forEach(([s,e,d])=>{
+        const o=ctx.createOscillator(),g=ctx.createGain();
+        o.connect(g);g.connect(ctx.destination);o.type='sawtooth';
+        o.frequency.setValueAtTime(s,now+d);o.frequency.setValueAtTime(e,now+d+0.12);
+        g.gain.setValueAtTime(0.4,now+d);g.gain.exponentialRampToValueAtTime(0.001,now+d+0.28);
+        o.start(now+d);o.stop(now+d+0.29);
+      });
+    } else if(name==='Cat') {
+      const o=ctx.createOscillator(),g=ctx.createGain();
+      o.connect(g);g.connect(ctx.destination);o.type='sine';
+      o.frequency.setValueAtTime(700,now);o.frequency.linearRampToValueAtTime(500,now+0.18);o.frequency.linearRampToValueAtTime(600,now+0.45);
+      g.gain.setValueAtTime(0.35,now);g.gain.exponentialRampToValueAtTime(0.001,now+0.5);
+      o.start(now);o.stop(now+0.51);
+    } else if(name==='Cow') {
+      const o=ctx.createOscillator(),g=ctx.createGain();
+      o.connect(g);g.connect(ctx.destination);o.type='sawtooth';
+      o.frequency.setValueAtTime(140,now);o.frequency.linearRampToValueAtTime(160,now+0.3);o.frequency.linearRampToValueAtTime(130,now+0.85);
+      g.gain.setValueAtTime(0.5,now);g.gain.exponentialRampToValueAtTime(0.001,now+0.9);
+      o.start(now);o.stop(now+0.91);
+    } else if(name==='Pig') {
+      [0,0.18,0.36].forEach((d,i)=>{
+        const o=ctx.createOscillator(),g=ctx.createGain();
+        o.connect(g);g.connect(ctx.destination);o.type='sine';
+        const b=380-i*20;o.frequency.setValueAtTime(b,now+d);o.frequency.linearRampToValueAtTime(b+40,now+d+0.08);
+        g.gain.setValueAtTime(0.3,now+d);g.gain.exponentialRampToValueAtTime(0.001,now+d+0.14);
+        o.start(now+d);o.stop(now+d+0.15);
+      });
+    } else if(name==='Frog') {
+      [0,0.24].forEach((d)=>{
+        const o=ctx.createOscillator(),g=ctx.createGain();
+        o.connect(g);g.connect(ctx.destination);o.type='square';
+        o.frequency.setValueAtTime(300,now+d);o.frequency.setValueAtTime(620,now+d+0.05);o.frequency.setValueAtTime(300,now+d+0.1);
+        g.gain.setValueAtTime(0.25,now+d);g.gain.exponentialRampToValueAtTime(0.001,now+d+0.15);
+        o.start(now+d);o.stop(now+d+0.16);
+      });
+    } else if(name==='Duck') {
+      [0,0.2,0.4].forEach((d)=>{
+        const o=ctx.createOscillator(),g=ctx.createGain();
+        o.connect(g);g.connect(ctx.destination);o.type='sawtooth';
+        o.frequency.setValueAtTime(420,now+d);o.frequency.linearRampToValueAtTime(350,now+d+0.13);
+        g.gain.setValueAtTime(0.3,now+d);g.gain.exponentialRampToValueAtTime(0.001,now+d+0.15);
+        o.start(now+d);o.stop(now+d+0.16);
+      });
+    } else if(name==='Lion') {
+      const o=ctx.createOscillator(),g=ctx.createGain();
+      o.connect(g);g.connect(ctx.destination);o.type='sawtooth';
+      o.frequency.setValueAtTime(100,now);o.frequency.linearRampToValueAtTime(58,now+0.65);
+      g.gain.setValueAtTime(0.6,now);g.gain.exponentialRampToValueAtTime(0.001,now+0.72);
+      o.start(now);o.stop(now+0.73);
+    } else if(name==='Elephant') {
+      const o=ctx.createOscillator(),g=ctx.createGain();
+      o.connect(g);g.connect(ctx.destination);o.type='sawtooth';
+      o.frequency.setValueAtTime(200,now);o.frequency.linearRampToValueAtTime(900,now+0.3);o.frequency.linearRampToValueAtTime(600,now+0.52);
+      g.gain.setValueAtTime(0.45,now);g.gain.exponentialRampToValueAtTime(0.001,now+0.6);
+      o.start(now);o.stop(now+0.61);
+    } else if(name==='Sheep') {
+      const o=ctx.createOscillator(),g=ctx.createGain();
+      o.connect(g);g.connect(ctx.destination);o.type='sine';
+      o.frequency.setValueAtTime(500,now);o.frequency.linearRampToValueAtTime(450,now+0.55);
+      g.gain.setValueAtTime(0.3,now);g.gain.exponentialRampToValueAtTime(0.001,now+0.62);
+      o.start(now);o.stop(now+0.63);
+    } else { playTone(440,'sine',0.3,0.3); }
+  } catch(e){ playTone(440,'sine',0.3,0.3); }
+}
+
+// Stars
+const starsEl=document.getElementById('stars');
+for(let i=0;i<30;i++){
+  const s=document.createElement('div');s.className='star';
+  const sz=Math.random()*6+3;
+  s.style.cssText=`width:${sz}px;height:${sz}px;top:${Math.random()*100}%;left:${Math.random()*100}%;animation-delay:${Math.random()*2}s;animation-duration:${1+Math.random()*2}s`;
+  starsEl.appendChild(s);
+}
+
+function showScreen(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');}
+function goHome(){clearBalloons();showScreen('menu');playChord([261,329,392]);}
+function startGame(id){showScreen(id);if(id==='balloon-game')initBalloon();if(id==='animal-game')initAnimal();if(id==='color-game')initColor(1);}
+
+function spawnConfetti(n=40){
+  const c=document.getElementById('confetti-container');
+  const cols=['#FF6B6B','#FFD93D','#6BCB77','#4D96FF','#FF6BD6','#FF9A3C','#A78BFA'];
+  for(let i=0;i<n;i++){
+    const p=document.createElement('div');p.className='confetti-piece';
+    const col=cols[Math.floor(Math.random()*cols.length)],dur=1.5+Math.random()*1.5;
+    p.style.cssText=`background:${col};left:${Math.random()*100}%;animation-duration:${dur}s;animation-delay:${Math.random()*0.4}s;border-radius:${Math.random()>0.5?'50%':'2px'};width:${6+Math.random()*8}px;height:${6+Math.random()*8}px;`;
+    c.appendChild(p);setTimeout(()=>p.remove(),(dur+0.6)*1000);
+  }
+}
+
+// ---- BALLOON ----
+let bScore=0,bLives=3,bInterval=null,bActive=true,bHighScore=0;
+const bColors=['#FF6B6B','#FFD93D','#6BCB77','#4D96FF','#FF6BD6','#FF9A3C','#A78BFA','#34D399'];
+const bEmojis=['🎈','⭐','🌟','💫','✨'];
+
+function getBalloonSpeed(){
+  if(bScore<5)  return{dur:4.0,interval:1400,label:'🐢 Normal speed'};
+  if(bScore<10) return{dur:3.2,interval:1200,label:'🐇 Getting faster!'};
+  if(bScore<18) return{dur:2.6,interval:1000,label:'🚀 Fast!'};
+  if(bScore<28) return{dur:2.0,interval:850, label:'⚡ Super fast!'};
+  return             {dur:1.6,interval:700,  label:'🔥 Blazing speed!'};
+}
+function updateSpeedBadge(){document.getElementById('speed-badge').textContent=getBalloonSpeed().label;}
+
+function initBalloon(){
+  bScore=0;bLives=3;bActive=true;
+  document.getElementById('score-display').textContent='⭐ 0';
+  updateHearts();updateSpeedBadge();clearBalloons();
+  document.querySelector('.game-over-overlay')?.remove();
+  scheduleNextBalloon();
+}
+function scheduleNextBalloon(){
+  if(!bActive)return;
+  spawnBalloon();
+  bInterval=setTimeout(scheduleNextBalloon,getBalloonSpeed().interval);
+}
+function clearBalloons(){
+  if(bInterval){clearTimeout(bInterval);bInterval=null;}
+  document.querySelectorAll('.balloon').forEach(b=>{clearTimeout(b._missTimer);b.remove();});
+}
+function updateHearts(){
+  [1,2,3].forEach(i=>{
+    const h=document.getElementById('h'+i);
+    if(i<=bLives)h.classList.remove('lost');else h.classList.add('lost');
+  });
+}
+function spawnBalloon(){
+  if(!bActive)return;
+  const game=document.getElementById('balloon-game');
+  const b=document.createElement('div');b.className='balloon';
+  const color=bColors[Math.floor(Math.random()*bColors.length)];
+  const x=28+Math.random()*(game.offsetWidth-110);
+  const {dur}=getBalloonSpeed();
+  const sway=(Math.random()-0.5)*70;
+  b.style.cssText=`background:${color};left:${x}px;bottom:-110px;--sway:${sway}px;animation-duration:${dur}s;`;
+  b.innerHTML=bEmojis[Math.floor(Math.random()*bEmojis.length)];
+  b.addEventListener('click',()=>popBalloon(b));
+  b.addEventListener('touchstart',(e)=>{e.preventDefault();popBalloon(b);},{passive:false});
+  game.appendChild(b);
+  b._missTimer=setTimeout(()=>{if(b.parentNode&&bActive){b.remove();missedBalloon(x);}},dur*1000);
+}
+function popBalloon(b){
+  if(!bActive||!b.parentNode)return;
+  clearTimeout(b._missTimer);
+  const rect=b.getBoundingClientRect(),gr=document.getElementById('balloon-game').getBoundingClientRect();
+  const pop=document.createElement('div');pop.className='pop-effect';
+  pop.style.cssText=`left:${rect.left-gr.left}px;top:${rect.top-gr.top}px;`;pop.textContent='💥';
+  document.getElementById('balloon-game').appendChild(pop);setTimeout(()=>pop.remove(),500);
+  b.remove();playPop();bScore++;
+  document.getElementById('score-display').textContent=`⭐ ${bScore}`;
+  updateSpeedBadge();
+  if(bScore%5===0)spawnConfetti(30);
+}
+function missedBalloon(x){
+  if(!bActive)return;
+  bLives--;updateHearts();
+  const game=document.getElementById('balloon-game');
+  const miss=document.createElement('div');miss.className='miss-effect';
+  miss.style.cssText=`left:${x}px;bottom:56px;`;miss.textContent='💔';
+  game.appendChild(miss);setTimeout(()=>miss.remove(),800);
+  playFail();
+  if(bLives<=0){bActive=false;setTimeout(showGameOver,600);}
+}
+function showGameOver(){
+  clearBalloons();
+  if(bScore>bHighScore)bHighScore=bScore;
+  const game=document.getElementById('balloon-game');
+  const ov=document.createElement('div');ov.className='game-over-overlay';
+  const isNew=bScore>0&&bScore===bHighScore;
+  ov.innerHTML=`<div class="game-over-card">
+    <div class="go-title">Game Over! 😢</div>
+    <div class="go-score">Your score: ⭐ ${bScore}</div>
+    <div class="go-best">🏆 Best: ${bHighScore} ${isNew?'🎉 NEW RECORD!':''}</div>
+    <button class="play-again-btn" id="play-again-btn">Play Again 🎈</button>
+    <br><button class="home-btn-go" id="home-btn-go">🏠 Home</button>
+  </div>`;
+  game.appendChild(ov);
+  if(isNew)spawnConfetti(60);
+  document.getElementById('play-again-btn').onclick=()=>{ov.remove();initBalloon();};
+  document.getElementById('home-btn-go').onclick=()=>{ov.remove();goHome();};
+}
+
+// ---- ANIMAL ----
+const animalData=[
+  {emoji:'🐶',name:'Dog',sound:'Woof! Woof!'},
+  {emoji:'🐱',name:'Cat',sound:'Meow!'},
+  {emoji:'🐮',name:'Cow',sound:'Moooo!'},
+  {emoji:'🐷',name:'Pig',sound:'Oink! Oink!'},
+  {emoji:'🐸',name:'Frog',sound:'Ribbit!'},
+  {emoji:'🦆',name:'Duck',sound:'Quack!'},
+  {emoji:'🦁',name:'Lion',sound:'Roarrr!'},
+  {emoji:'🐘',name:'Elephant',sound:'Pawoo!'},
+  {emoji:'🐑',name:'Sheep',sound:'Baaaa!'},
+];
+function initAnimal(){
+  const grid=document.getElementById('animal-grid');grid.innerHTML='';
+  animalData.forEach(a=>{
+    const card=document.createElement('div');card.className='animal-card';
+    card.innerHTML=`<div class="animal-emoji">${a.emoji}</div><div class="animal-name">${a.name}</div>`;
+    const tap=()=>playAnimal(a,card);
+    card.addEventListener('click',tap);
+    card.addEventListener('touchstart',(e)=>{e.preventDefault();tap();},{passive:false});
+    grid.appendChild(card);
+  });
+}
+function playAnimal(a,card){
+  card.classList.add('sound-ripple');setTimeout(()=>card.classList.remove('sound-ripple'),400);
+  playAnimalSound(a.name);
+  const bubble=document.createElement('div');bubble.className='speech-bubble';bubble.textContent=a.sound;
+  const rect=card.getBoundingClientRect(),gr=document.getElementById('animal-game').getBoundingClientRect();
+  bubble.style.cssText=`left:${Math.max(4,rect.left-gr.left+4)}px;top:${Math.max(60,rect.top-gr.top-56)}px;`;
+  document.getElementById('animal-game').appendChild(bubble);setTimeout(()=>bubble.remove(),1500);
+}
+
+// ---- COLOR MATCH ----
+let cmLevel=1,cmMatched=0,cmTotal=0,cmDragEl=null,cmDragOffX=0,cmDragOffY=0;
+const fallbackLevels=[
+  {title:'Match the colors! 🎨',colors:[{name:'Red',bg:'#FF6B6B',emoji:'🔴'},{name:'Blue',bg:'#4ECDC4',emoji:'🔵'},{name:'Yellow',bg:'#FFE66D',emoji:'🟡'}]},
+  {title:'You are amazing! Keep going! 🌟',colors:[{name:'Red',bg:'#FF6B6B',emoji:'🔴'},{name:'Blue',bg:'#4ECDC4',emoji:'🔵'},{name:'Yellow',bg:'#FFE66D',emoji:'🟡'},{name:'Green',bg:'#95E77E',emoji:'🟢'}]},
+  {title:'Trickier colors now! Can you do it? 🤔',colors:[{name:'Orange',bg:'#FFA040',emoji:'🟠'},{name:'Purple',bg:'#C39BD3',emoji:'🟣'},{name:'Pink',bg:'#F48FB1',emoji:'🩷'},{name:'Teal',bg:'#4DD0C4',emoji:'🩵'}]},
+  {title:'Super color champion! ⭐',colors:[{name:'Red',bg:'#FF6B6B',emoji:'🔴'},{name:'Blue',bg:'#4ECDC4',emoji:'🔵'},{name:'Orange',bg:'#FFA040',emoji:'🟠'},{name:'Purple',bg:'#C39BD3',emoji:'🟣'},{name:'Green',bg:'#95E77E',emoji:'🟢'}]},
+];
+
+async function fetchAILevel(levelNum){
+  try{
+    const prompt=`Generate a color matching level for toddlers (ages 2-5). Level: ${levelNum}.
+Return ONLY valid JSON, no markdown:
+{"title":"fun short encouraging message max 7 words with one emoji","colors":[{"name":"ColorName","bg":"#hexcode","emoji":"single color emoji"}]}
+Rules: level 1-2 use 3 colors, level 3-4 use 4 colors, level 5+ use 4-5 colors. Use bright hex colors. Emoji must be a single colored circle/square emoji.`;
+    const res=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:"claude-sonnet-4-20250514",max_tokens:300,messages:[{role:"user",content:prompt}]})});
+    const data=await res.json();
+    const text=data.content.map(i=>i.text||'').join('');
+    return JSON.parse(text.replace(/```json|```/g,'').trim());
+  }catch(e){return null;}
+}
+
+async function initColor(level){
+  cmLevel=level;cmMatched=0;
+  document.getElementById('level-badge').textContent=`Level ${level}`;
+  document.querySelector('.level-complete-overlay')?.remove();
+  const title=document.getElementById('color-title');
+  title.textContent=level===1?'Match the colors! 🎨':'Loading...';
+  const aiLevel=await fetchAILevel(level);
+  const ld=aiLevel||fallbackLevels[Math.min(level-1,fallbackLevels.length-1)];
+  title.textContent=ld.title;cmTotal=ld.colors.length;
+  const targets=document.getElementById('color-targets'),shapes=document.getElementById('draggable-shapes');
+  targets.innerHTML='';shapes.innerHTML='';
+  const shapeIcons=['⬛','🔷','⬜','🔺','🔹'];
+  const shuffled=[...ld.colors].sort(()=>Math.random()-0.5);
+  ld.colors.forEach((c,i)=>{
+    const slot=document.createElement('div');slot.className='color-slot';
+    slot.dataset.color=c.name;slot.style.background=c.bg+'55';slot.style.borderColor=c.bg;
+    slot.textContent=shapeIcons[i%shapeIcons.length];targets.appendChild(slot);
+  });
+  shuffled.forEach((c)=>{
+    const i=ld.colors.indexOf(c);
+    const shape=document.createElement('div');shape.className='drag-shape';
+    shape.style.background=c.bg;shape.dataset.color=c.name;
+    shape.textContent=shapeIcons[i%shapeIcons.length];
+    addDrag(shape);shapes.appendChild(shape);
+  });
+}
+function addDrag(el){el.addEventListener('mousedown',startDrag);el.addEventListener('touchstart',startDragT,{passive:false});}
+function startDrag(e){
+  cmDragEl=e.currentTarget;const r=cmDragEl.getBoundingClientRect();
+  cmDragOffX=e.clientX-r.left;cmDragOffY=e.clientY-r.top;
+  cmDragEl.classList.add('dragging');cmDragEl.style.position='fixed';cmDragEl.style.zIndex='999';
+  moveDrag(e.clientX,e.clientY);document.addEventListener('mousemove',onMM);document.addEventListener('mouseup',endDrag);
+}
+function startDragT(e){
+  e.preventDefault();cmDragEl=e.currentTarget;const t=e.touches[0],r=cmDragEl.getBoundingClientRect();
+  cmDragOffX=t.clientX-r.left;cmDragOffY=t.clientY-r.top;
+  cmDragEl.classList.add('dragging');cmDragEl.style.position='fixed';cmDragEl.style.zIndex='999';
+  moveDrag(t.clientX,t.clientY);document.addEventListener('touchmove',onTM,{passive:false});document.addEventListener('touchend',endDragT);
+}
+function moveDrag(cx,cy){if(!cmDragEl)return;cmDragEl.style.left=(cx-cmDragOffX)+'px';cmDragEl.style.top=(cy-cmDragOffY)+'px';}
+function onMM(e){moveDrag(e.clientX,e.clientY);}
+function onTM(e){e.preventDefault();moveDrag(e.touches[0].clientX,e.touches[0].clientY);}
+function endDrag(e){document.removeEventListener('mousemove',onMM);document.removeEventListener('mouseup',endDrag);checkDrop(e.clientX,e.clientY);}
+function endDragT(e){document.removeEventListener('touchmove',onTM);document.removeEventListener('touchend',endDragT);const t=e.changedTouches[0];checkDrop(t.clientX,t.clientY);}
+function resetDragEl(){if(!cmDragEl)return;cmDragEl.classList.remove('dragging');cmDragEl.style.position='';cmDragEl.style.zIndex='';cmDragEl.style.left='';cmDragEl.style.top='';cmDragEl=null;}
+function checkDrop(cx,cy){
+  if(!cmDragEl)return;
+  cmDragEl.classList.remove('dragging');let dropped=false;
+  document.querySelectorAll('.color-slot').forEach(slot=>{
+    if(slot.dataset.filled)return;
+    const r=slot.getBoundingClientRect();
+    if(cx>r.left&&cx<r.right&&cy>r.top&&cy<r.bottom){
+      dropped=true;
+      if(slot.dataset.color===cmDragEl.dataset.color){
+        slot.style.background=cmDragEl.style.background;slot.style.borderStyle='solid';slot.style.borderColor='rgba(0,0,0,0.1)';
+        slot.textContent=cmDragEl.textContent;slot.dataset.filled='1';slot.classList.add('success-flash');
+        cmDragEl.remove();cmDragEl=null;playSuccess();cmMatched++;
+        if(cmMatched>=cmTotal)setTimeout(showLevelComplete,400);
+      }else{
+        cmDragEl.classList.add('wobble');setTimeout(()=>{if(cmDragEl)cmDragEl.classList.remove('wobble');},400);
+        resetDragEl();playWrong();
+      }
+    }
+  });
+  if(!dropped)resetDragEl();
+}
+function showLevelComplete(){
+  playLevelComplete();spawnConfetti(50);
+  const nextLevel=cmLevel+1;
+  const game=document.getElementById('color-game');
+  const ov=document.createElement('div');ov.className='level-complete-overlay';
+  ov.innerHTML=`<div class="level-card">
+    <div class="lc-title">Level ${cmLevel} Done! 🎉</div>
+    <div class="lc-sub">Amazing! You matched all the colors!</div>
+    <div class="lc-level">Ready for Level ${nextLevel}? 🚀</div>
+    <button class="next-btn" id="next-level-btn">Next Level ➡️</button>
+    <br><button class="home-btn-go" id="lc-home" style="margin-top:12px;">🏠 Home</button>
+  </div>`;
+  game.appendChild(ov);
+  document.getElementById('next-level-btn').onclick=()=>{ov.remove();initColor(nextLevel);};
+  document.getElementById('lc-home').onclick=()=>{ov.remove();goHome();};
+}
+
+playChord([261,329,392]);
+</script>
+</body>
+</html>
